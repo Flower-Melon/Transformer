@@ -21,16 +21,17 @@ class DecoderBlock(nn.Module):
         
     def forward(self, X, state):
         enc_outputs, enc_valid_lens = state[0], state[1]
-        # 训练时直接调用EncoderDecoder.forward，
-        # 对于新的批次会重置状态，state[2][self.i]的值一直是none, key_values也一直是X
+
+        # 1. Key-Value Cache机制
+        # 训练时，对于新的批次会重置状态，state[2][self.i]的值一直是none, key_values也一直是X，这时候直接处理整个序列
         if state[2][self.i] is None:
-            key_values = X
-        # 当推理时，循环调用decoder.forward，状态不会重置；推理时每个step只生成一个词元，
-        # 所以需要把每一步的X的历史值记录下来，才能进行后面的注意力汇聚
+            key_values = X          
+        # 当推理时，需要将之前的计算结果与当前的输入拼接在一起作为key和value，即KV cache
         else:
             key_values = T.cat((state[2][self.i], X), axis=1)
         state[2][self.i] = key_values
         
+        # 2. 掩膜注意力机制
         if self.training:
             batch_size, num_steps,  = X.shape[0], X.shape[1]
             # 这里的dec_valid_lens被称为掩膜注意力有效长度,
@@ -39,9 +40,8 @@ class DecoderBlock(nn.Module):
         else:
             dec_valid_lens = None
             
-        # 自注意力
+        # 3. 前向计算
         X2 = self.addnorm1(X, self.attention1(X, key_values, key_values, dec_valid_lens))
-        # 注意编码器输出
         X3 = self.addnorm2(X2, self.attention2(X2, enc_outputs, enc_outputs, enc_valid_lens))
         return self.addnorm3(X3, self.ffn(X3)), state
 
