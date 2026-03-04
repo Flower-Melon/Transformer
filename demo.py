@@ -30,10 +30,11 @@ def predict_seq2seq(net, src_sentence, src_vocab, tgt_vocab, num_steps, device):
     
     for _ in range(num_steps):
         Y, dec_state = net.decoder(dec_X, dec_state)
-        #print("解码器输出的形状:", Y.shape)
-        dec_X = Y.argmax(dim=2)
+        dec_X = Y.argmax(dim = 2)
+        
         # pred的形状为(batch_size, 1)，我们需要将其转换为标量
-        pred = dec_X.squeeze(dim=0).type(torch.int32).item()
+        pred = dec_X.squeeze(dim = 0).type(torch.int32).item()
+        
         # 一旦序列结束词元被预测，输出序列的生成就完成了
         if pred == tgt_vocab['<eos>']:
             break

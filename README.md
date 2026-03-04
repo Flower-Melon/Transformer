@@ -19,7 +19,6 @@
 config.py              # 统一的模型与训练超参数
 train.py               # 训练脚本（保存 checkpoint）
 demo.py                # 小样例推理与 BLEU 展示
-evaluate.py            # 遍历数据集计算平均 BLEU
 requirements.txt       # 依赖版本
 data/                  # 数据下载与预处理
 	Dowload.py           # 自动下载/解压 D2L fra-eng 数据集
@@ -33,6 +32,7 @@ utils/                 # 工具函数
 	MaskedSoftmaxCELoss.py # 掩蔽交叉熵
 	GradClipping.py      # 梯度裁剪
 	bleu.py              # BLEU 计算
+	Evaluate.py            # 遍历数据集计算平均 BLEU
 saved_models/          # 训练所得权重（示例 200/500 epoch）
 ```
 
@@ -76,7 +76,7 @@ python train.py
 - 学习率：`lr = 0.005`
 - 模型维度：`num_hiddens = 32`，`num_layers = 2`，`num_heads = 4`，`ffn_num_hiddens = 64`
 
-训练过程中会输出损失并绘制 Loss 曲线（使用 `matplotlib`）。训练结束自动保存权重到 `config.save_path`。
+训练过程中会输出损失并绘制 Loss 曲线。训练结束自动保存权重到 `config.save_path`。
 
 ### 2) 推理 Demo
 
@@ -91,17 +91,13 @@ python demo.py
 - `go .` → `va !`，BLEU≈0.x
 - `i'm home .` → `je suis chez moi .`，BLEU≈0.x
 
-实际输出取决于训练轮次与随机性，仅作学习参考。
-
 ### 3) 评估（平均 BLEU）
 
 `evaluate.py` 将遍历 DataLoader （默认 600 样本，batch=1），逐句预测并计算平均 BLEU：
 
 ```powershell
-python evaluate.py
+python utils/Evaluate.py
 ```
-
-脚本在加载 checkpoint 前包含一次“词表大小兼容性检查”，若不匹配会给出修复建议（保持和训练阶段一致的 `num_examples`/vocab）。
 
 ## 参考
 
